@@ -1,0 +1,40 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+
+# Spring Boot — nunca versionar propiedades con credenciales
+**/application-dev.properties
+**/application-prod.properties
+**/application-local.properties
+
+# Secrets
+*.env
+.env
+.env.local
+.env.production
+
+# Node / React
+node_modules/
+dist/
+.cache/
+
+# IDE
+.idea/
+.vscode/settings.json
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Docker
+.docker/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+logs/
