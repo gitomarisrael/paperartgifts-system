@@ -1,0 +1,76 @@
+server:
+  port: 8070
+
+app:
+  jwt:
+    # Debe ser idéntico al del backend — ambos firman y validan con el mismo secret
+    secret: ${JWT_SECRET:clave-local-dev-minimo-32-caracteres-ok}
+  # Rutas que pasan sin validar JWT — login, refresh y documentación
+  public-routes:
+    - /api/auth/login
+    - /api/auth/refresh
+    - /api/auth/logout
+    - /swagger-ui/**
+    - /v3/api-docs/**
+    - /api/health
+
+spring:
+  cloud:
+    gateway:
+      routes:
+
+        # Módulo de autenticación — no requiere JWT (whitelist)
+        - id: auth
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            # Elimina el prefijo /api antes de reenviar al backend
+            - StripPrefix=1
+
+        # Catálogo público de productos y categorías
+        - id: productos
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/productos/**, /api/categorias/**
+          filters:
+            - StripPrefix=1
+
+        # Ventas, clientes y reportes — requieren JWT
+        - id: ventas
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/ventas/**, /api/clientes/**, /api/reportes/**
+          filters:
+            - StripPrefix=1
+
+        # Auditoría — solo ADMIN, el backend valida el rol desde X-User-Role
+        - id: audit
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/audit-log/**
+          filters:
+            - StripPrefix=1
+
+        # Swagger del backend — acceso directo sin prefijo /api
+        - id: swagger
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/swagger-ui/**, /v3/api-docs/**
+
+        # Health check del backend
+        - id: health
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/health
+          filters:
+            - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always

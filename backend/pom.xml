@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!--
+		Este módulo hereda del POM padre del proyecto multi-módulo.
+		No necesita declarar Spring Boot directamente — lo hereda a través del padre.
+		relativePath indica dónde está el pom.xml padre (una carpeta arriba).
+	-->
+	<parent>
+		<groupId>com.paperartgifts</groupId>
+		<artifactId>paperartgifts-system</artifactId>
+		<version>1.0.0-SNAPSHOT</version>
+		<relativePath>../pom.xml</relativePath>
+	</parent>
+
+	<groupId>com.paperartgifts</groupId>
+	<artifactId>backend</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>backend</name>
+	<description>Monolito modular — lógica de negocio, APIs REST y acceso a BD</description>
+
+	<!--
+		SOBRE LAS VERSIONES EN ESTE ARCHIVO
+		════════════════════════════════════
+		Ninguna dependencia aquí tiene <version> explícita. Maven la resuelve en dos niveles:
+
+		[A] Versión gestionada por Spring Boot (spring-boot-starter-parent)
+		    → spring-boot-*, postgresql, flyway-*, spring-security-test
+		    Spring Boot define versiones compatibles entre sí para todo su ecosistema.
+		    Nuestro padre hereda de spring-boot-starter-parent, así que este módulo
+		    también las recibe automáticamente.
+
+		[B] Versión gestionada por nuestro padre (paperartgifts-system/pom.xml)
+		    → jjwt-*, springdoc-*, cloudinary-*, bucket4j-*, itext7-*
+		    Son librerías de terceros que Spring Boot no gestiona, por eso las
+		    definimos nosotros en el <dependencyManagement> del padre.
+
+		En ambos casos: si mañana cambias la versión, solo la tocas en UN lugar.
+	-->
+	<dependencies>
+
+		<!-- ─────────────────────────────────────────────────────
+		     [A] VERSIÓN GESTIONADA POR SPRING BOOT
+		     ───────────────────────────────────────────────────── -->
+
+		<!-- Exponer endpoints REST (@RestController, @GetMapping, @PostMapping...) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+
+		<!-- ORM: mapear clases Java ↔ tablas de BD con JPA/Hibernate -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!-- Autenticación y autorización (@PreAuthorize, SecurityContext, filtros) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
+		<!-- Validar datos de entrada con @NotNull, @Min, @NotBlank, @Valid -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
+		<!-- Driver JDBC — necesario en runtime para hablar con PostgreSQL -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!--
+			Flyway — ejecuta los scripts SQL de db/migration/ al arrancar la app.
+			flyway-core       : motor principal de migraciones
+			flyway-database-postgresql : dialecto específico para PostgreSQL (requerido desde Flyway 10+)
+		-->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- JUnit 5 + Mockito + MockMvc — solo se activa al correr pruebas (scope test) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- ─────────────────────────────────────────────────────
+		     [B] VERSIÓN GESTIONADA POR NUESTRO PADRE (paperartgifts-system/pom.xml)
+		     ───────────────────────────────────────────────────── -->
+
+		<!--
+			JWT — dividido en 3 artefactos del mismo grupo:
+			jjwt-api     : clases e interfaces que usas en el código (compile)
+			jjwt-impl    : lógica interna, no la tocas directamente (runtime)
+			jjwt-jackson : convierte los claims JWT a/desde JSON con Jackson (runtime)
+		-->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+		</dependency>
+
+		<!-- Genera Swagger UI y openapi.json automáticamente a partir de los controllers -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+		</dependency>
+
+		<!-- SDK oficial de Cloudinary para subir imágenes de productos desde el backend -->
+		<dependency>
+			<groupId>com.cloudinary</groupId>
+			<artifactId>cloudinary-http44</artifactId>
+		</dependency>
+
+		<!-- AOP — permite usar @Aspect para interceptar métodos con aspectos transversales como auditoría -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aop</artifactId>
+		</dependency>
+
+		<!-- Rate limiting en memoria — limita intentos de login por IP sin Redis -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j-core</artifactId>
+		</dependency>
+
+		<!--
+			iText para generar recibos de venta en PDF.
+			type=pom porque itext7-core es un BOM que agrupa varios sub-módulos de iText.
+		-->
+		<dependency>
+			<groupId>com.itextpdf</groupId>
+			<artifactId>itext7-core</artifactId>
+			<type>pom</type>
+		</dependency>
+
+	</dependencies>
+
+	<build>
+		<plugins>
+			<!--
+				Empaqueta el proyecto como un JAR ejecutable ("fat jar") que incluye
+				todas las dependencias. Se ejecuta con: java -jar backend.jar
+			-->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
